@@ -114,7 +114,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.95rem}
     <div class="stage">
       <div class="belt" id="belt">
         <div class="ph"><img src="assets/c7.webp" alt=""></div>
-        <div class="ph"><img id="makingof" src="assets/makingof%2000000001.webp" alt="Making-of : la main d'un animateur déplace une barque près d'un ponton, au milieu des nuages"></div>
+        <div class="ph"><img id="makingof" src="assets/makingof%2000000001.webp" data-animation="assets/makingof-animation.webp" alt="Making-of : la main d'un animateur déplace une barque près d'un ponton, au milieu des nuages"></div>
         <canvas id="clouds" role="img" aria-label="Un ponton avec une lanterne et une barque sur une mer de nuages"></canvas>
       </div>
       <div class="fade" id="fade"></div>
@@ -202,8 +202,9 @@ function preloadFrames(){
  }
  if(!loadingFrames)for(let index=1;index<N;index++)if(!keep.has(index)&&imgs[index]?.complete)imgs[index]=null
 }
-const makingof=document.getElementById('makingof'),MAKINGOF_FPS=12,MAKINGOF_COUNT=129;
-let makingofFrame=0,makingofNext=null,makingofReady=false,makingofLast=0,makingofAcc=0;
+const makingof=document.getElementById('makingof');
+const makingofPoster=makingof.src;
+let makingofAnimated=false;
 const mail=document.getElementById('mail'),copyMessage=document.getElementById('copy-message');
 mail.addEventListener('click',async event=>{
  event.preventDefault();
@@ -226,28 +227,6 @@ mail.addEventListener('click',async event=>{
   }
  }
 });
-function preloadMakingof(){
- if(makingofNext||still)return;
- const next=(makingofFrame+1)%MAKINGOF_COUNT,image=new Image();
- image.onload=()=>{makingofReady=true};
- image.onerror=()=>console.error('Unable to load making-of frame '+String(next+1).padStart(8,'0'));
- image.src='assets/makingof%20'+String(next+1).padStart(8,'0')+'.webp';
- makingofNext=image;
-}
-function animateMakingof(now){
- requestAnimationFrame(animateMakingof);
- if(still||p<.55){makingofLast=now;return}
- if(makingofLast)makingofAcc+=now-makingofLast;
- makingofLast=now;
- preloadMakingof();
- if(makingofReady&&makingofAcc>=1000/MAKINGOF_FPS){
-  makingofAcc%=1000/MAKINGOF_FPS;
-  makingof.src=makingofNext.src;
-  makingofFrame=(makingofFrame+1)%MAKINGOF_COUNT;
-  makingofNext=null;makingofReady=false;
-  preloadMakingof();
- }else if(!makingofReady)makingofAcc=Math.min(makingofAcc,1000/MAKINGOF_FPS);
-}
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>x*x*(3-2*x),seg=(q,a,b)=>ease(clamp((q-a)/(b-a)));
 function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth*d;H=cv.clientHeight*d;cv.width=W;cv.height=H;draw()}
 function put(i,al){const m=imgs[i];if(!m||!m.complete||!m.naturalWidth)return;
@@ -294,11 +273,20 @@ function update(){
  ti.style.opacity=1-seg(p,.02,.13);ca.style.opacity=seg(p,.14,.30);
  fd.style.opacity=seg(p,.84,.92);
  nav.classList.toggle('solid',r.bottom<innerHeight*.5);
+ if(!still&&p>=.55){
+  if(!makingofAnimated){
+   makingof.src=makingof.dataset.animation;
+   makingofAnimated=true;
+  }
+ }else if(makingofAnimated){
+  makingof.src=makingofPoster;
+  makingofAnimated=false;
+ }
 }
 addEventListener('scroll',()=>requestAnimationFrame(update),{passive:true});
 addEventListener('resize',()=>{size();update()});
 preloadFrames();for(let index=0;index<N;index++)loadFrame(index);
-size();update();requestAnimationFrame(n=>{last=n;tick(n)});requestAnimationFrame(animateMakingof);
+size();update();requestAnimationFrame(n=>{last=n;tick(n)});
 </script>
 </body>
 </html>
